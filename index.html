@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);
 background:radial-gradient(circle at 15% 0%,#29205b 0,transparent 34%),radial-gradient(circle at 90% 20%,#143b59 0,transparent 28%),var(--bg)}
-.app{max-width:1280px;margin:auto;padding:24px}
+.app{max-width:1680px;margin:auto;padding:24px}
 header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
 h1{margin:2px 0 6px;font-size:clamp(28px,4vw,46px);letter-spacing:-1.5px}
 .eyebrow{margin:0;color:var(--cyan);letter-spacing:2px;font-size:12px;font-weight:800}
@@ -39,13 +39,13 @@ button.go{background:linear-gradient(110deg,var(--green),#12a5c8)}
 .left{display:flex;flex-direction:column;gap:16px;min-width:0}
 
 /* player */
-.player-panel{padding:12px}
-.stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.player-panel{padding:12px;margin-bottom:16px}
+.stage{position:relative;aspect-ratio:16/9;width:min(100%,calc(82vh * 16 / 9));margin:0 auto;background:#000;border-radius:12px;overflow:hidden}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .stage:fullscreen{border-radius:0;aspect-ratio:auto;width:100%;height:100%}
 .stage:-webkit-full-screen{border-radius:0;aspect-ratio:auto;width:100%;height:100%}
 .hud{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 18px;border-radius:999px;background:rgba(9,11,22,.8);border:1px solid rgba(255,255,255,.14);font-weight:800}
-.hud .hs{font-size:26px;line-height:1;min-width:2ch;text-align:center;background:linear-gradient(120deg,var(--pink),var(--cyan));color:transparent;background-clip:text;-webkit-background-clip:text}
+.hud .hs{font-size:32px;line-height:1;min-width:2ch;text-align:center;background:linear-gradient(120deg,var(--pink),var(--cyan));color:transparent;background-clip:text;-webkit-background-clip:text}
 .hud .hn{color:var(--muted);font-size:14px;min-width:3ch}
 .hud button{padding:7px 12px;font-size:12px}
 .stage:fullscreen .hud{top:18px;padding:10px 12px 10px 24px;gap:16px}
@@ -108,7 +108,7 @@ progress::-moz-progress-bar{border-radius:20px;background:linear-gradient(90deg,
   <section id="fileWarn" class="panel warnbox hidden">
     Você abriu o arquivo direto do disco. O YouTube costuma recusar o player incorporado assim (erro 153).
     Se o vídeo não carregar, abra a pasta do arquivo no terminal, rode <code>python -m http.server 8000</code>
-    e acesse <code>http://localhost:8000/karaoke-player.html</code>. A chave da API precisa ser salva de novo nesse endereço.
+    e acesse <code>http://localhost:8000</code>. A chave da API precisa ser salva de novo nesse endereço.
     O botão YouTube de cada resultado abre o vídeo em outra aba de qualquer jeito.
   </section>
 
@@ -131,33 +131,34 @@ progress::-moz-progress-bar{border-radius:20px;background:linear-gradient(90deg,
     <p id="status" class="status">Cole sua chave da API e procure uma música.</p>
   </section>
 
+  <section id="playerPanel" class="panel player-panel hidden">
+    <div id="stage" class="stage">
+      <div id="ytplayer"></div>
+      <div class="hud">
+        <span id="hudScore" class="hs">0</span>
+        <span id="hudNote" class="hn">-</span>
+        <button id="hudFinish" class="hidden" type="button">Terminar</button>
+      </div>
+      <div id="result" class="result hidden">
+        <div id="resScore" class="big">0</div>
+        <div id="resMsg" class="msg"></div>
+        <div id="resDetail" class="detail"></div>
+        <div class="row">
+          <button id="replayButton" class="go" type="button">Cantar de novo</button>
+          <button id="otherButton" class="ghost" type="button">Escolher outra música</button>
+        </div>
+      </div>
+    </div>
+    <div class="player-bar">
+      <div id="nowPlaying" class="np"></div>
+      <button id="fsButton" class="ghost" type="button">Tela cheia</button>
+      <a id="ytLink" class="btn" href="#" target="_blank" rel="noopener">Abrir no YouTube</a>
+      <button id="closeVideoButton" class="ghost" type="button">Fechar vídeo</button>
+    </div>
+  </section>
+
   <div class="workspace">
     <div class="left">
-      <section id="playerPanel" class="panel player-panel hidden">
-        <div id="stage" class="stage">
-          <div id="ytplayer"></div>
-          <div class="hud">
-            <span id="hudScore" class="hs">0</span>
-            <span id="hudNote" class="hn">-</span>
-            <button id="hudFinish" class="hidden" type="button">Terminar</button>
-          </div>
-          <div id="result" class="result hidden">
-            <div id="resScore" class="big">0</div>
-            <div id="resMsg" class="msg"></div>
-            <div id="resDetail" class="detail"></div>
-            <div class="row">
-              <button id="replayButton" class="go" type="button">Cantar de novo</button>
-              <button id="otherButton" class="ghost" type="button">Escolher outra música</button>
-            </div>
-          </div>
-        </div>
-        <div class="player-bar">
-          <div id="nowPlaying" class="np"></div>
-          <button id="fsButton" class="ghost" type="button">Tela cheia</button>
-          <a id="ytLink" class="btn" href="#" target="_blank" rel="noopener">Abrir no YouTube</a>
-          <button id="closeVideoButton" class="ghost" type="button">Fechar vídeo</button>
-        </div>
-      </section>
 
       <section class="panel list-panel">
         <div class="list-head">
@@ -376,7 +377,7 @@ function sing(id,title){
   startMic()
     .then(function(){ setStatus('Pontuando enquanto o vídeo toca. Use fones de ouvido.','ok'); })
     .catch(function(e){ setStatus('Microfone: '+micError(e),'error'); });
-  $('playerPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+  $('playerPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 function closeVideo(){
