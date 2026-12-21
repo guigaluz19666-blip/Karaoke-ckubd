@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karaokê — Tela da sala</title>
+<style>
+:root{color-scheme:dark;--line:#292f4c;--text:#f5f7ff;--muted:#aeb6d5;--pink:#ff3e81;--purple:#8b5cf6;--cyan:#37d5ff;--green:#25d07a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 15% 0,#29205b,transparent 34%),radial-gradient(circle at 90% 20%,#143b59,transparent 28%),#090b16}
+.app{max-width:1680px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+h1{margin:2px 0 4px;font-size:clamp(26px,4vw,42px);letter-spacing:-1.5px}
+.eyebrow{margin:0;color:var(--cyan);letter-spacing:2px;font-size:12px;font-weight:800}
+.muted,.hint,.status{color:var(--muted)}
+.panel{background:linear-gradient(145deg,rgba(25,30,55,.96),rgba(15,19,36,.96));border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+.hidden{display:none!important}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input{flex:1;min-width:150px;border:1px solid #3a4266;border-radius:11px;padding:11px 13px;background:#0c1020;color:var(--text);font-size:16px}
+button,a.btn{border:0;border-radius:11px;padding:10px 15px;color:#fff;font-weight:800;cursor:pointer;font-size:14px;background:linear-gradient(110deg,var(--pink),var(--purple));text-decoration:none;white-space:nowrap}
+button.ghost,a.btn{background:#252b49;border:1px solid #3c456d}
+button.go{background:linear-gradient(110deg,var(--green),#12a5c8)}
+button:disabled{opacity:.5}
+.status{margin:8px 0 0;font-size:14px;min-height:18px}.status.error{color:#ff8fab}.status.ok{color:#7ef0b0}.status.warn{color:#ffd479}
+.warn{border-color:#6b5a2a;color:#ffe3a1;font-size:14px;line-height:1.6}
+.gt{background:linear-gradient(120deg,var(--pink),var(--cyan));color:transparent;background-clip:text;-webkit-background-clip:text}
+.stage{position:relative;aspect-ratio:16/9;width:min(100%,calc(82vh*16/9));margin:0 auto;background:#000;border-radius:12px;overflow:hidden}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.stage:fullscreen{border-radius:0;aspect-ratio:auto;width:100%;height:100%}
+.hud{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;background:rgba(9,11,22,.8);border:1px solid rgba(255,255,255,.14);font-weight:800}
+.hud .hs{font-size:30px;line-height:1;min-width:2ch;text-align:center}
+.hud small{color:var(--muted);font-size:14px}
+.hud button{padding:7px 12px;font-size:12px}
+.stage:fullscreen .hud .hs{font-size:46px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.bar .np{flex:1;min-width:160px;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screen{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;background:rgba(9,11,22,.95);overflow:auto}
+.screen .sec{display:flex;flex-direction:column;align-items:center;gap:10px}
+.screen .big{font-size:clamp(28px,5vw,56px);font-weight:900;letter-spacing:-1px}
+.screen .sub{color:var(--muted);font-size:clamp(14px,2vw,22px);max-width:85%}
+.count{font-size:clamp(56px,11vw,120px);font-weight:900;line-height:1}
+.prev{padding:8px 20px;border:1px solid var(--line);border-radius:14px;color:var(--muted);font-weight:700}
+.prev b{font-size:clamp(40px,7vw,80px);display:block;line-height:1.1}
+.qr{background:#fff;padding:10px;border-radius:12px;line-height:0}
+.qrmini{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:12px;font-weight:800}
+.code{font-size:30px;font-weight:900;letter-spacing:6px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}
+.list{margin:10px 0 0;padding:0;list-style:none;max-height:420px;overflow-y:auto}
+.list li{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;border:1px solid transparent}
+.list li:hover{background:#171c33}.list li.cur{background:#1a2040;border-color:var(--purple)}
+.thumb{flex:0 0 56px;width:56px;height:42px;object-fit:cover;border-radius:8px;background:#222843}
+.info{flex:1;min-width:0}.t{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.c{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#252b49;color:var(--cyan);min-width:34px;text-align:center}
+.score{font-size:72px;line-height:1;font-weight:900;letter-spacing:-4px;margin:6px 0}
+.metric{margin:10px 0;font-size:14px}.metric div{display:flex;justify-content:space-between;margin-bottom:4px}
+progress{width:100%;height:10px;appearance:none;border:0}
+progress::-webkit-progress-bar{background:#080b18;border-radius:20px}progress::-webkit-progress-value{border-radius:20px;background:linear-gradient(90deg,var(--purple),var(--cyan))}progress::-moz-progress-bar{border-radius:20px;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.url{word-break:break-all;font-size:12px;color:var(--muted)}
+.chip{font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;background:#252b49;border:1px solid #3c456d;color:var(--muted)}.chip.on{color:#7ef0b0}
+@media(max-width:950px){.workspace{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <div><p class="eyebrow">KARAOKÊ</p><h1>Sala de karaokê</h1><p class="muted" style="margin:0">Os convidados escaneiam o QR code, escolhem as músicas e a fila toca sozinha.</p></div>
+  <div class="row"><a class="btn" href="index.html">Menu</a><button id="tset" class="ghost" type="button">Chave da API</button></div>
+</header>
+
+<section id="warn" class="panel warn hidden">Você abriu o arquivo direto do disco. O QR code e o player do YouTube só funcionam com o site publicado (https). Para testar no computador, rode <code>python -m http.server 8000</code> na pasta e abra <code>http://localhost:8000</code>.</section>
+
+<section id="settings" class="panel hidden">
+  <label for="apikey"><b>Chave da YouTube Data API v3</b></label>
+  <div class="row" style="margin-top:8px"><input id="apikey" type="password" autocomplete="off" placeholder="Cole a chave aqui (AIza...)"><button id="savek" type="button">Salvar</button><button id="delk" class="ghost" type="button">Apagar</button></div>
+  <p class="hint">A chave fica só neste navegador. Os celulares buscam por ela, sem nunca ver a chave.</p>
+</section>
+
+<section class="panel">
+  <div id="stage" class="stage">
+    <div id="ytplayer"></div>
+    <div id="hud" class="hud hidden"><small id="hsinger"></small><span id="hscore" class="hs gt">0</span><small id="hnote">-</small><button id="hfinish" type="button">Encerrar</button></div>
+    <div id="screen" class="screen">
+      <div id="prev" class="prev hidden"><span id="pvwho"></span><b id="pvsc" class="gt">0</b><span id="pvvd"></span></div>
+      <div id="next" class="sec hidden">
+        <div class="eyebrow">PRÓXIMO CANTOR</div>
+        <div id="nsinger" class="big"></div><div id="nsong" class="sub"></div>
+        <div id="count" class="count gt">30</div>
+        <div class="sub" style="font-size:14px">A música começa quando o tempo acabar ou quando clicar em Cantar.</div>
+        <div class="row" style="justify-content:center"><button id="startnow" class="go" type="button">Cantar agora</button><button id="skipturn" class="ghost" type="button">Pular vez</button></div>
+      </div>
+      <div id="idle" class="sec">
+        <div class="qr"><div id="qrbig"></div></div>
+        <div class="code">SALA <span class="codetxt">-----</span></div>
+        <div class="sub">Escaneie o QR code com o celular, coloque seu nome e adicione músicas na fila.</div>
+        <div id="keynote" class="sub hidden" style="color:#ffd479">Falta salvar a chave da API (botão Chave da API) para os convidados buscarem músicas.</div>
+      </div>
+      <div id="qrmini" class="qrmini hidden"><div class="qr"><div id="qrsm"></div></div><span>SALA <span class="codetxt">-----</span></span></div>
+    </div>
+  </div>
+  <div class="bar">
+    <div id="np" class="np">Nenhuma música tocando</div>
+    <button id="fs" class="ghost" type="button">Tela cheia</button>
+    <button id="skip" class="ghost" type="button" disabled>Pular música</button>
+    <a id="ytlink" class="btn" href="#" target="_blank" rel="noopener">Abrir no YouTube</a>
+  </div>
+</section>
+
+<div class="workspace">
+  <div>
+    <section class="panel">
+      <p class="eyebrow">ADICIONAR DA TELA</p>
+      <div class="row" style="margin-top:8px"><input id="hname" maxlength="20" placeholder="Seu nome" style="max-width:180px"><input id="song" maxlength="120" placeholder="Música e artista"><button id="sbtn" type="button">Buscar</button></div>
+      <p id="status" class="status">Os convidados também podem adicionar pelo celular.</p>
+      <ul id="results" class="list"></ul>
+    </section>
+    <section class="panel">
+      <p class="eyebrow">FILA (<span id="qn">0</span>)</p>
+      <ul id="qlist" class="list"></ul>
+    </section>
+  </div>
+  <aside>
+    <section class="panel">
+      <p class="eyebrow">SALA</p>
+      <div class="row" style="margin-top:8px"><div class="qr"><div id="qrside"></div></div>
+        <div><div class="code codetxt">-----</div><div id="clients" class="hint">0 celulares conectados</div></div></div>
+      <div id="joinurl" class="url" style="margin-top:8px"></div>
+      <p id="roomst" class="status">Abrindo a sala...</p>
+      <div class="row"><button id="mic" class="go" type="button">Ativar microfone</button><span id="chip" class="chip">Microfone desligado</span></div>
+      <p class="hint">Clique em Ativar microfone antes da primeira música e use fones de ouvido, para a nota não captar o som do vídeo.</p>
+    </section>
+    <section class="panel">
+      <p class="eyebrow">PONTUAÇÃO AO VIVO</p>
+      <div id="score" class="score gt">0</div>
+      <div class="muted">Nota detectada: <b id="note">-</b></div>
+      <div class="metric"><div><span>Afinação</span><b id="tuV">0%</b></div><progress id="tu" max="100" value="0"></progress></div>
+      <div class="metric"><div><span>Presença</span><b id="prV">0%</b></div><progress id="pr" max="100" value="0"></progress></div>
+      <div class="metric"><div><span>Estabilidade</span><b id="stV">0%</b></div><progress id="st" max="100" value="0"></progress></div>
+    </section>
+  </aside>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var PREP=30,PFX='karaokeroom-',NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+var ac=null,stream=null,an=null,raf=null,running=false,micP=null;
+var tf=0,vf=0,tsum=0,ssum=0,scnt=0,lastMidi=null,last={score:0,tuning:0,presence:0,stability:0,note:'-'};
+var player=null,pState=-1,apiLoading=false,apiReady=false,pending=null;
+var queue=[],cur=null,phase='idle',prepEnd=0,timer=null,lastRes=null,peer=null,code='',conns={},seq=0,tries=0,qrs={};
+
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}catch(e){return null}}
+function key(){return ls('youtubeApiKey')||''}
+function clean(s,n){return String(s==null?'':s).replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,n)}
+function decode(s){var t=document.createElement('textarea');t.innerHTML=s==null?'':String(s);return t.value}
+function status(m,t){var s=$('status');s.textContent=m;s.className='status '+(t||'')}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function thumb(it){if(it.thumb){var i=el('img','thumb');i.src=it.thumb;i.alt='';return i}return el('div','thumb')}
+function info(a,b){var d=el('div','info');d.appendChild(el('div','t',a));d.appendChild(el('div','c',b));return d}
+function verdict(s){return s>=85?'Estrela!':s>=65?'Mandou bem!':s>=40?'Bom ensaio':'Continue treinando'}
+function micErr(e){return e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'o navegador negou o acesso. Libere o microfone nas permissões do site.':e&&e.name==='NotFoundError'?'nenhum microfone encontrado.':(e&&e.message)||String(e)}
+
+/* busca no YouTube (a chave fica só aqui) */
+function ytSearch(q){
+  if(!key()){var e=new Error('Falta a chave da API.');e.g='A sala ainda não tem a chave da API. Avise quem está na tela.';return Promise.reject(e)}
+  var p=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',maxResults:'20',q:q+' karaoke',key:key()});
+  return fetch('https://www.googleapis.com/youtube/v3/search?'+p).then(function(r){return r.json().then(function(j){return{ok:r.ok,s:r.status,b:j}})}).then(function(x){
+    if(!x.ok){var e=new Error((x.b.error&&x.b.error.message)||('HTTP '+x.s));e.g='A busca falhou (chave ou limite diário da API). Avise quem está na tela.';throw e}
+    return (x.b.items||[]).filter(function(i){return i.id&&i.id.videoId}).map(function(i){var th=i.snippet.thumbnails&&i.snippet.thumbnails.default;return{id:i.id.videoId,title:decode(i.snippet.title),channel:decode(i.snippet.channelTitle),thumb:th?th.url:''}})
+  })
+}
+function mk(it,singer,cid){if(!singer){singer=clean($('hname').value,20)||'Anfitrião';ls('kq_hname',singer);cid='host'}return{qid:Date.now().toString(36)+(seq++),id:it.id,title:it.title,channel:it.channel,thumb:it.thumb,singer:singer,cid:cid}}
+function hostSearch(){
+  var q=$('song').value.trim();if(!q)return;
+  if(!key()){$('settings').classList.remove('hidden');return status('Salve a chave da API primeiro.','error')}
+  status('Buscando...');
+  ytSearch(q).then(function(items){
+    var ul=$('results');ul.innerHTML='';
+    status(items.length?items.length+' vídeos. Escolha Na fila ou Cantar agora.':'Nada encontrado.',items.length?'ok':'error');
+    items.forEach(function(it){var li=el('li');li.appendChild(thumb(it));li.appendChild(info(it.title,it.channel));
+      var a=el('button','','Na fila');a.onclick=function(){enqueue(mk(it));status('Adicionada à fila.','ok')};
+      var b=el('button','ghost','Cantar agora');b.onclick=function(){singNow(mk(it))};
+      li.appendChild(a);li.appendChild(b);ul.appendChild(li)})
+  }).catch(function(e){status('Falha na busca: '+e.message,'error')})
+}
+
+/* fila e fases: idle, prep (contagem), playing */
+function pub(e){return{qid:e.qid,id:e.id,title:e.title,singer:e.singer,cid:e.cid,thumb:e.thumb}}
+function stateMsg(){return{t:'state',phase:phase,now:cur?pub(cur):null,prepMs:phase==='prep'?Math.max(0,prepEnd-Date.now()):0,queue:queue.map(pub),last:lastRes}}
+function send(c,m){try{if(c.open)c.send(m)}catch(e){}}
+function bcast(){var m=stateMsg();for(var k in conns)send(conns[k],m)}
+function sync(){render();bcast()}
+function enqueue(e){queue.push(e);if(phase==='idle')startPrep();else sync()}
+function startPrep(){if(!queue.length){sync();return}cur=queue.shift();phase='prep';prepEnd=Date.now()+PREP*1000;clearInterval(timer);timer=setInterval(tick,250);sync()}
+function tick(){if(phase!=='prep'){clearInterval(timer);return}var l=Math.ceil((prepEnd-Date.now())/1000);if(l<=0)playCur();else $('count').textContent=l}
+function playCur(){
+  if(phase!=='prep'||!cur)return;
+  clearInterval(timer);phase='playing';resetScore();pState=-1;
+  $('ytlink').href='https://www.youtube.com/watch?v='+cur.id;
+  loadVideo(cur.id);
+  startScoring().catch(function(e){status('Microfone: '+micErr(e),'error')});
+  sync()
+}
+function singNow(e){if(phase==='playing')return status('Já tem música tocando. Use Na fila ou Pular.','warn');if(phase==='prep'&&cur)queue.unshift(cur);cur=e;phase='prep';playCur()}
+function stopVid(){try{player&&player.stopVideo&&player.stopVideo()}catch(e){}}
+function endSong(manual){if(phase!=='playing'||!cur)return;pauseScoring();if(manual)stopVid();lastRes={singer:cur.singer,title:cur.title,score:last.score};cur=null;phase='idle';startPrep()}
+function skip(){if(phase==='idle')return;if(phase==='playing'){pauseScoring();stopVid();lastRes=null}clearInterval(timer);cur=null;phase='idle';startPrep()}
+function removeQ(id){var i=queue.findIndex(function(e){return e.qid===id});if(i>=0){queue.splice(i,1);sync()}}
+
+function render(){
+  var pl=phase==='playing',pr=phase==='prep';
+  $('screen').classList.toggle('hidden',pl);$('hud').classList.toggle('hidden',!pl);
+  $('prev').classList.toggle('hidden',!lastRes);
+  if(lastRes){$('pvwho').textContent=lastRes.singer+' — '+lastRes.title;$('pvsc').textContent=lastRes.score;$('pvvd').textContent=verdict(lastRes.score)}
+  $('next').classList.toggle('hidden',!pr);$('idle').classList.toggle('hidden',pr);$('qrmini').classList.toggle('hidden',!pr);
+  $('keynote').classList.toggle('hidden',!!key());
+  if(cur){$('nsinger').textContent=cur.singer;$('nsong').textContent=cur.title;$('hsinger').textContent=cur.singer}
+  if(pr)$('count').textContent=Math.max(0,Math.ceil((prepEnd-Date.now())/1000));
+  $('np').textContent=cur?(pl?'Cantando: ':'Preparando: ')+cur.singer+' — '+cur.title:'Nenhuma música tocando';
+  $('skip').disabled=phase==='idle';$('skip').textContent=pr?'Pular vez':'Pular música';
+  var ul=$('qlist'),all=(cur?[cur]:[]).concat(queue);ul.innerHTML='';$('qn').textContent=all.length;
+  if(!all.length)ul.appendChild(el('li','muted','A fila está vazia. Escaneie o QR code e adicione músicas.'));
+  all.forEach(function(e,i){
+    var first=cur&&i===0,li=el('li',first?'cur':'');
+    li.appendChild(el('span','tag',first?(pl?'Cantando':'Próximo'):(cur?i:i+1)+'º'));
+    li.appendChild(thumb(e));li.appendChild(info(e.singer,e.title));
+    if(!first){var x=el('button','ghost','Remover');x.onclick=function(){removeQ(e.qid)};li.appendChild(x)}
+    ul.appendChild(li)
+  });
+  var n=Object.keys(conns).length;$('clients').textContent=n===1?'1 celular conectado':n+' celulares conectados'
+}
+
+/* sala (PeerJS) */
+function joinUrl(){var u=new URL('fila.html',location.href);u.search='?sala='+code;u.hash='';return u.href}
+function drawQR(id,size,url){
+  if(typeof QRCode==='undefined')return;
+  try{if(qrs[id]){qrs[id].clear();qrs[id].makeCode(url)}else qrs[id]=new QRCode($(id),{text:url,width:size,height:size,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(e){}
+}
+function showRoom(){
+  var u=joinUrl();
+  [].forEach.call(document.querySelectorAll('.codetxt'),function(n){n.textContent=code});
+  $('joinurl').textContent=u;drawQR('qrbig',200,u);drawQR('qrsm',100,u);drawQR('qrside',150,u)
+}
+function genCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function roomSt(m,t){var s=$('roomst');s.textContent=m;s.className='status '+(t||'')}
+function openRoom(){
+  if(typeof Peer==='undefined')return roomSt('Não consegui carregar a biblioteca de conexão (PeerJS). Confira a internet.','error');
+  code=code||ls('kq_code')||genCode();ls('kq_code',code);
+  var p=new Peer(PFX+code);peer=p;
+  p.on('open',function(){tries=0;roomSt('Sala aberta. Os convidados já podem entrar.','ok');showRoom()});
+  p.on('connection',onConn);
+  p.on('disconnected',function(){roomSt('Sala desconectada do servidor. Reconectando...','warn');try{p.reconnect()}catch(e){}});
+  p.on('error',function(err){
+    if(err.type==='unavailable-id'){try{p.destroy()}catch(e){}tries++;if(tries>2){code=genCode();ls('kq_code',code)}setTimeout(openRoom,1500)}
+    else{roomSt('Problema na sala ('+err.type+'). Tentando de novo...','warn');setTimeout(function(){if(p.disconnected&&!p.destroyed){try{p.reconnect()}catch(e){}}},4000)}
+  })
+}
+function onConn(c){
+  c.on('open',function(){conns[c.peer]=c;render()});
+  c.on('data',function(m){try{onGuest(c,m)}catch(e){}});
+  c.on('close',function(){delete conns[c.peer];render()});
+  c.on('error',function(){delete conns[c.peer];render()})
+}
+function onGuest(c,m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='hello'){c.cid=clean(m.cid,40)||c.peer;send(c,stateMsg());return}
+  if(!c.cid)c.cid=c.peer;
+  if(m.t==='search'){
+    var now=Date.now();
+    if(c.ls&&now-c.ls<1500)return send(c,{t:'results',rid:m.rid,error:'Calma, espere um instante e busque de novo.'});
+    c.ls=now;var q=clean(m.q,120);
+    if(!q)return send(c,{t:'results',rid:m.rid,items:[]});
+    ytSearch(q).then(function(items){send(c,{t:'results',rid:m.rid,items:items})}).catch(function(e){status('Busca de convidado falhou: '+e.message,'warn');send(c,{t:'results',rid:m.rid,error:e.g||'Não consegui buscar agora. Avise quem está na tela.'})});
+    return
+  }
+  if(m.t==='add'){
+    var v=m.video||{},singer=clean(m.singer,20);
+    if(!singer)return send(c,{t:'err',msg:'Digite seu nome antes de adicionar.'});
+    if(!/^[A-Za-z0-9_-]{11}$/.test(String(v.id||'')))return send(c,{t:'err',msg:'Vídeo inválido.'});
+    if(queue.filter(function(e){return e.cid===c.cid}).length>=5)return send(c,{t:'err',msg:'Você já tem 5 músicas na fila. Espere uma tocar.'});
+    if(queue.length>=60)return send(c,{t:'err',msg:'A fila está cheia.'});
+    if(queue.concat(cur?[cur]:[]).some(function(e){return e.cid===c.cid&&e.id===v.id}))return send(c,{t:'err',msg:'Você já adicionou essa música.'});
+    var th=String(v.thumb||'');if(th.indexOf('https://i.ytimg.com/')!==0)th='';
+    var e=mk({id:v.id,title:clean(v.title,150),channel:clean(v.channel,80),thumb:th},singer,c.cid);
+    enqueue(e);
+    send(c,{t:'added',ahead:cur&&cur.qid===e.qid?0:(cur?1:0)+queue.indexOf(e)});return
+  }
+  if(m.t==='remove'){
+    var id=String(m.qid||''),i=queue.findIndex(function(e){return e.qid===id&&e.cid===c.cid});
+    if(i>=0){queue.splice(i,1);sync()}else if(cur&&cur.qid===id&&cur.cid===c.cid&&phase==='prep')skip();
+    return
+  }
+  if(m.t==='start'&&phase==='prep'&&cur&&cur.cid===c.cid)playCur()
+}
+
+/* player do YouTube */
+function loadVideo(id){
+  if(player&&player.loadVideoById){player.loadVideoById(id);return}
+  pending=id;
+  if(apiReady){createPlayer();return}
+  if(apiLoading)return;
+  apiLoading=true;
+  window.onYouTubeIframeAPIReady=function(){apiReady=true;createPlayer()};
+  var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
+  s.onerror=function(){apiLoading=false;status('Não consegui carregar o player do YouTube. Confira a internet.','error')};
+  document.head.appendChild(s)
+}
+function createPlayer(){
+  if(player)return;
+  var first=pending,v={autoplay:1,rel:0,playsinline:1,fs:0,modestbranding:1,iv_load_policy:3};
+  if(location.protocol==='http:'||location.protocol==='https:')v.origin=location.origin;
+  player=new YT.Player('ytplayer',{width:'100%',height:'100%',videoId:first,playerVars:v,events:{
+    onReady:function(e){if(pending&&pending!==first)e.target.loadVideoById(pending);else e.target.playVideo()},
+    onStateChange:function(e){pState=e.data;if(e.data===0)endSong(false)},
+    onError:onPErr}})
+}
+function onPErr(e){
+  var c=e.data,m=c===101||c===150?'Este vídeo não pode ser tocado fora do YouTube.':c===153?(location.protocol==='file:'?'O YouTube recusou o player (erro 153) porque o arquivo foi aberto do disco. Use o site publicado ou um servidor local.':'O YouTube recusou o player (erro 153).'):c===100?'Vídeo não encontrado ou removido.':'O player do YouTube falhou (erro '+c+').';
+  status(m+' Pulando para a próxima em 4 segundos.','error');
+  if(phase==='playing'&&cur){var bad=cur.qid;setTimeout(function(){if(phase==='playing'&&cur&&cur.qid===bad)skip()},4000)}
+}
+function toggleFs(){
+  var s=$('stage'),f=document.fullscreenElement||document.webkitFullscreenElement;
+  try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(s.requestFullscreen||s.webkitRequestFullscreen).call(s)}catch(e){status('Este navegador não liberou a tela cheia.','warn')}
+}
+
+/* microfone e pontuação */
+function ensureMic(){
+  if(stream&&ac)return ac.resume().then(function(){$('chip').textContent='Microfone ativo';$('chip').className='chip on'});
+  if(micP)return micP;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.reject(new Error('Este navegador não permite microfone. Use Chrome ou Edge com o site em https.'));
+  micP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false}).then(function(s){
+    stream=s;ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+    an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;ac.createMediaStreamSource(s).connect(an);return ac.resume()
+  }).then(function(){micP=null;$('chip').textContent='Microfone ativo';$('chip').className='chip on'},function(e){micP=null;throw e});
+  return micP
+}
+function startScoring(){
+  return ensureMic().then(function(){
+    if(running||phase!=='playing')return;
+    running=true;
+    var loop=function(){
+      if(!running||!an)return;
+      var b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);
+      if(pState===1)frame(b,ac.sampleRate);
+      raf=requestAnimationFrame(loop)
+    };
+    raf=requestAnimationFrame(loop)
+  })
+}
+function pauseScoring(){running=false;if(raf)cancelAnimationFrame(raf);raf=null}
+function resetScore(){tf=0;vf=0;tsum=0;ssum=0;scnt=0;lastMidi=null;upd({score:0,tuning:0,presence:0,stability:0,note:'-'})}
+function upd(s){
+  last=s;$('score').textContent=s.score;$('note').textContent=s.note;$('hscore').textContent=s.score;$('hnote').textContent=s.note;
+  [['tu','tuning'],['pr','presence'],['st','stability']].forEach(function(k){$(k[0]).value=s[k[1]];$(k[0]+'V').textContent=s[k[1]]+'%'})
+}
+function frame(x,sr){
+  tf++;var sum=0,i;for(i=0;i<x.length;i++)sum+=x[i]*x[i];
+  var note='-';
+  if(Math.sqrt(sum/x.length)>0.015){
+    var f=yin(x,sr);
+    if(f>=80&&f<=1100){
+      vf++;var midi=69+12*Math.log2(f/440),near=Math.round(midi);
+      tsum+=Math.max(0,1-Math.abs(midi-near)*2);
+      if(lastMidi!==null){var j=Math.abs(midi-lastMidi);if(j<0.8){ssum+=1-j/0.8;scnt++}}
+      lastMidi=midi;note=NOTES[((near%12)+12)%12]+(Math.floor(near/12)-1)
+    }
+  }else lastMidi=null;
+  var tu=vf?tsum/vf:0,pr=tf?Math.min(1,vf/(tf*0.6)):0,st=scnt?ssum/scnt:0;
+  upd({score:Math.round((0.5*tu+0.3*pr+0.2*st)*100),note:note,tuning:Math.round(tu*100),presence:Math.round(pr*100),stability:Math.round(st*100)})
+}
+function yin(x,sr){
+  var half=x.length>>1,d=new Float64Array(half),tau,i,s,v,run=0,q;
+  for(tau=1;tau<half;tau++){s=0;for(i=0;i<half;i++){v=x[i]-x[i+tau];s+=v*v}d[tau]=s}
+  d[0]=1;for(tau=1;tau<half;tau++){run+=d[tau];d[tau]=run===0?1:d[tau]*tau/run}
+  for(q=2;q<half;q++)if(d[q]<0.15){
+    while(q+1<half&&d[q+1]<d[q])q++;
+    var a=d[q-1],b=d[q],c=q+1<half?d[q+1]:b,den=2*(2*b-c-a);
+    return sr/(den!==0?q+(c-a)/den:q)
+  }
+  return -1
+}
+
+/* eventos */
+$('hname').value=ls('kq_hname')||'';
+if(location.protocol==='file:')$('warn').classList.remove('hidden');
+$('tset').onclick=function(){$('settings').classList.toggle('hidden')};
+$('savek').onclick=function(){var k=$('apikey').value.trim();if(!k)return status('Cole uma chave válida.','error');ls('youtubeApiKey',k);$('apikey').value='';$('settings').classList.add('hidden');status('Chave salva.','ok');render()};
+$('delk').onclick=function(){ls('youtubeApiKey',null);status('Chave apagada.','ok');render()};
+$('sbtn').onclick=hostSearch;$('song').onkeydown=function(e){if(e.key==='Enter')hostSearch()};
+$('startnow').onclick=playCur;$('skipturn').onclick=skip;$('skip').onclick=skip;$('hfinish').onclick=function(){endSong(true)};
+$('fs').onclick=toggleFs;
+document.addEventListener('fullscreenchange',function(){$('fs').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia'});
+$('mic').onclick=function(){ensureMic().then(function(){status('Microfone ativo.','ok');if(phase==='idle'&&queue.length)startPrep()}).catch(function(e){status('Microfone: '+micErr(e),'error')})};
+window.addEventListener('beforeunload',function(){if(peer)peer.destroy()});
+if(!key())$('settings').classList.remove('hidden');
+render();openRoom();
+</script>
+</body>
+</html>

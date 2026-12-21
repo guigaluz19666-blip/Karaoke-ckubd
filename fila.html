@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karaokê — Fila</title>
+<style>
+:root{color-scheme:dark;--line:#292f4c;--text:#f5f7ff;--muted:#aeb6d5;--pink:#ff3e81;--purple:#8b5cf6;--cyan:#37d5ff;--green:#25d07a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 15% 0,#29205b,transparent 34%),#090b16}
+.wrap{max-width:560px;margin:auto;padding:14px 14px 80px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.top a{color:var(--muted);text-decoration:none;font-weight:800;font-size:14px}
+.room{font-weight:800}.room b{letter-spacing:3px;color:var(--cyan)}
+.dot{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:#252b49;color:var(--muted)}
+.dot.on{color:#7ef0b0}.dot.off{color:#ff8fab}
+.card{background:linear-gradient(145deg,rgba(25,30,55,.96),rgba(15,19,36,.96));border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.hidden{display:none!important}
+label{display:block;font-weight:800;margin-bottom:8px;font-size:14px}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;border:1px solid #3a4266;border-radius:11px;padding:12px;background:#0c1020;color:var(--text);font-size:16px}
+button{border:0;border-radius:11px;padding:11px 14px;color:#fff;font-weight:800;font-size:14px;background:linear-gradient(110deg,var(--pink),var(--purple));white-space:nowrap}
+button.ghost{background:#252b49;border:1px solid #3c456d}button.go{background:linear-gradient(110deg,var(--green),#12a5c8)}button:disabled{opacity:.5}
+.hint,.sub{color:var(--muted);font-size:13px;margin:8px 0 0}
+.now .lbl{color:var(--cyan);letter-spacing:2px;font-size:11px;font-weight:800}
+.now .who{font-size:24px;font-weight:900;margin:4px 0}.now .sub{font-size:14px;margin:0}
+.now.mine{border-color:var(--green)}
+.cd{font-size:44px;font-weight:900;margin:8px 0;background:linear-gradient(120deg,var(--pink),var(--cyan));color:transparent;background-clip:text;-webkit-background-clip:text}
+.now button{width:100%;padding:14px;font-size:17px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;background:#252b49;border:1px solid #3c456d}.tabs button.on{background:linear-gradient(110deg,var(--pink),var(--purple));border-color:transparent}
+.list{list-style:none;margin:10px 0 0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.thumb{flex:0 0 64px;width:64px;height:48px;object-fit:cover;border-radius:8px;background:#222843}
+.info{flex:1;min-width:0}.t{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.c{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#252b49;color:var(--cyan)}
+.toast{position:fixed;left:14px;right:14px;bottom:16px;max-width:532px;margin:auto;padding:14px;border-radius:12px;background:#1d2342;border:1px solid var(--purple);font-weight:700;text-align:center;z-index:9}
+.toast.error{border-color:#ff8fab;color:#ffd0dc}.toast.ok{border-color:var(--green)}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="top"><a href="index.html">Menu</a><div class="room">Sala <b id="rc">-----</b></div><div id="conn" class="dot">Conectando...</div></div>
+
+<section id="join" class="card hidden">
+  <label for="jc">Código da sala</label>
+  <div class="row"><input id="jc" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Ex.: K7M2P"><button id="jb" type="button">Entrar</button></div>
+  <p class="hint">O código aparece na tela da sala, ao lado do QR code.</p>
+</section>
+
+<div id="app" class="hidden">
+  <p id="retry" class="hidden"><button id="rb" class="ghost" type="button" style="width:100%">Tentar entrar de novo</button></p>
+  <section class="card">
+    <label for="name">Seu nome</label>
+    <input id="name" maxlength="20" autocomplete="nickname" placeholder="Ex.: Ana">
+    <p class="hint">Seu nome aparece na fila para todos saberem quem canta a seguir.</p>
+  </section>
+  <section id="now" class="card now"></section>
+  <div class="tabs"><button id="t1" class="on" type="button">Buscar música</button><button id="t2" type="button">Fila (<span id="qn">0</span>)</button></div>
+  <section id="s1">
+    <div class="card">
+      <div class="row"><input id="q" maxlength="120" placeholder="Música e artista"><button id="sb" type="button">Buscar</button></div>
+      <p id="ss" class="hint">A versão karaokê é buscada automaticamente.</p>
+      <ul id="res" class="list"></ul>
+    </div>
+  </section>
+  <section id="s2" class="hidden"><div class="card"><div id="mine" class="hint" style="margin:0 0 6px"></div><ul id="ql" class="list" style="margin:0"></ul></div></section>
+</div>
+<div id="toast" class="toast hidden"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)},PFX='karaokeroom-';
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return true}catch(e){return null}}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+var code=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+var cid=ls('kq_cid');if(!cid){cid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls('kq_cid',cid)}
+var peer=null,conn=null,ok=false,fails=0,rid=0,lastBtn=null,endAt=0,st={phase:'idle',now:null,queue:[],prepMs:0,last:null};
+
+function toast(m,t){var x=$('toast');x.textContent=m;x.className='toast '+(t||'');clearTimeout(toast.t);toast.t=setTimeout(function(){x.className='toast hidden'},3800)}
+function setConn(c,m){$('conn').className='dot '+c;$('conn').textContent=m;$('retry').classList.toggle('hidden',c!=='off')}
+function myName(){return($('name').value||'').replace(/\s+/g,' ').trim().slice(0,20)}
+function mine(){return st.phase==='prep'&&st.now&&st.now.cid===cid}
+function left(){return Math.max(0,Math.ceil((endAt-Date.now())/1000))}
+
+/* conexão com a sala */
+function start(){
+  $('rc').textContent=code;$('join').classList.add('hidden');$('app').classList.remove('hidden');
+  if(typeof Peer==='undefined')return setConn('off','Biblioteca de conexão não carregou. Confira a internet.');
+  peer=new Peer();
+  peer.on('open',connect);
+  peer.on('disconnected',function(){try{peer.reconnect()}catch(e){}});
+  peer.on('error',function(e){
+    if(e.type==='peer-unavailable')setConn('off','Sala não encontrada. Confira o código ou peça outro QR code.');
+    else setConn('off','Sem conexão com o servidor ('+e.type+').')
+  })
+}
+function connect(){
+  if(conn){try{conn.close()}catch(e){}}
+  setConn('','Entrando na sala...');
+  var c=peer.connect(PFX+code,{reliable:true,serialization:'json'});conn=c;
+  var tm=setTimeout(function(){if(!c.open)setConn('off','Não consegui entrar na sala. Tente de novo.')},12000);
+  c.on('open',function(){clearTimeout(tm);ok=true;fails=0;setConn('on','Conectado');c.send({t:'hello',cid:cid})});
+  c.on('data',onData);
+  c.on('close',function(){clearTimeout(tm);ok=false;fails++;
+    if(fails<=5){setConn('','Conexão perdida. Reconectando...');setTimeout(function(){if(!ok&&peer&&!peer.destroyed)connect()},2500)}else setConn('off','Conexão perdida.')})
+}
+function onData(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='state'){var was=mine();st=m;endAt=Date.now()+(m.prepMs||0);renderNow();renderQueue();if(!was&&mine()&&navigator.vibrate){try{navigator.vibrate([200,100,200])}catch(e){}}}
+  else if(m.t==='results'){if(m.rid===rid)showResults(m)}
+  else if(m.t==='added')toast(m.ahead===0?'Adicionada! Você canta a seguir.':'Adicionada! Tem '+m.ahead+(m.ahead===1?' música':' músicas')+' na sua frente.','ok');
+  else if(m.t==='err'){toast(m.msg,'error');if(lastBtn){lastBtn.disabled=false;lastBtn.textContent='Adicionar'}}
+}
+
+/* tela "agora" e fila */
+function renderNow(){
+  var b=$('now'),n=st.now,l,w,s;b.innerHTML='';b.className='card now'+(mine()?' mine':'');
+  if(st.phase==='prep'&&n){l=mine()?'É A SUA VEZ':'PRÓXIMO CANTOR';w=mine()?'Prepare-se, '+n.singer+'!':n.singer;s=n.title}
+  else if(st.phase==='playing'&&n){l='CANTANDO AGORA';w=n.singer;s=n.title}
+  else{l='AGUARDANDO';w='Nenhuma música tocando';s=st.last?'Última nota: '+st.last.singer+' fez '+st.last.score+' pontos.':'Adicione a primeira música da noite.'}
+  b.appendChild(el('div','lbl',l));b.appendChild(el('div','who',w));b.appendChild(el('div','sub',s));
+  if(st.phase==='prep'){
+    var c=el('div','cd',left()+'s');c.id='cd';b.appendChild(c);
+    if(mine()){var g=el('button','go','Cantar agora');g.onclick=function(){if(ok)conn.send({t:'start'})};b.appendChild(g);b.appendChild(el('div','sub','A música começa sozinha quando o tempo acabar.'))}
+    else b.appendChild(el('div','sub','A música começa quando o tempo acabar.'))
+  }
+}
+setInterval(function(){var c=$('cd');if(c&&st.phase==='prep')c.textContent=left()+'s'},250);
+function renderQueue(){
+  var ul=$('ql');ul.innerHTML='';$('qn').textContent=st.queue.length;
+  if(!st.queue.length)ul.appendChild(el('li','sub','A fila está vazia.'));
+  var first=-1;
+  st.queue.forEach(function(e,i){
+    var own=e.cid===cid;if(own&&first<0)first=i;
+    var li=el('li');li.appendChild(el('span','tag',(i+1)+'º'));
+    if(e.thumb){var im=el('img','thumb');im.src=e.thumb;im.alt='';li.appendChild(im)}
+    var d=el('div','info');d.appendChild(el('div','t',e.singer+(own?' (você)':'')));d.appendChild(el('div','c',e.title));li.appendChild(d);
+    if(own){var x=el('button','ghost','Remover');x.onclick=function(){if(ok)conn.send({t:'remove',qid:e.qid})};li.appendChild(x)}
+    ul.appendChild(li)
+  });
+  var a=first>=0?first+(st.now?1:0):-1;
+  $('mine').textContent=mine()?'É a sua vez agora.':a<0?'':(a===0?'Você é o próximo na fila.':'Sua vez chega depois de '+a+(a===1?' música.':' músicas.'))
+}
+
+/* busca e adicionar */
+function search(){
+  var q=$('q').value.trim();if(!q)return;
+  if(!ok)return toast('Sem conexão com a sala.','error');
+  var r=++rid;$('ss').textContent='Buscando...';$('res').innerHTML='';
+  conn.send({t:'search',q:q,rid:r});
+  setTimeout(function(){if(rid===r&&$('ss').textContent==='Buscando...')$('ss').textContent='A busca está demorando. Tente de novo.'},15000)
+}
+function showResults(m){
+  var ul=$('res');ul.innerHTML='';
+  if(m.error){$('ss').textContent=m.error;return}
+  $('ss').textContent=m.items.length?'Toque em Adicionar na versão que quiser.':'Nada encontrado. Tente outras palavras.';
+  m.items.forEach(function(it){
+    var li=el('li');
+    if(it.thumb){var im=el('img','thumb');im.src=it.thumb;im.alt='';li.appendChild(im)}
+    var d=el('div','info');d.appendChild(el('div','t',it.title));d.appendChild(el('div','c',it.channel));li.appendChild(d);
+    var b=el('button','','Adicionar');
+    b.onclick=function(){
+      var n=myName();
+      if(!n){toast('Digite seu nome primeiro.','error');$('name').focus();return}
+      if(!ok)return toast('Sem conexão com a sala.','error');
+      conn.send({t:'add',singer:n,video:it});lastBtn=b;b.disabled=true;b.textContent='Adicionada'
+    };
+    li.appendChild(b);ul.appendChild(li)
+  })
+}
+function tab(n){$('s1').classList.toggle('hidden',n!==1);$('s2').classList.toggle('hidden',n!==2);$('t1').className=n===1?'on':'';$('t2').className=n===2?'on':''}
+
+/* início */
+$('name').value=ls('kq_name')||'';
+$('name').oninput=function(){ls('kq_name',myName())};
+$('t1').onclick=function(){tab(1)};$('t2').onclick=function(){tab(2)};
+$('sb').onclick=search;$('q').onkeydown=function(e){if(e.key==='Enter')search()};
+$('rb').onclick=function(){fails=0;if(peer&&!peer.destroyed&&peer.id)connect();else location.reload()};
+$('jb').onclick=function(){
+  var c=$('jc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length<4)return toast('Digite o código da sala.','error');
+  code=c;try{history.replaceState(null,'','?sala='+code)}catch(e){}start()
+};
+$('jc').onkeydown=function(e){if(e.key==='Enter')$('jb').click()};
+renderNow();renderQueue();
+if(code)start();else{$('join').classList.remove('hidden');$('conn').classList.add('hidden')}
+</script>
+</body>
+</html>
