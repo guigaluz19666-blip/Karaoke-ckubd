@@ -21,4 +21,4 @@ window.CLOUDINARY = { cloud: "qjdit3la", preset: "jilu0zjl" };
 // 2) Em Email Templates crie um modelo. No campo To Email escreva {{to_email}}. No texto use {{singer}}, {{title}}, {{score}} e {{link}}. Anote o Template ID.
 // 3) Em Account > General copie a Public Key.
 // 4) Preencha abaixo. Se ficar vazio, nenhum e-mail é enviado.
-window.EMAILJS = { service: "service_rj9hvyk", template: "template_4x31r6m", key: "vT0yYWDXZ4SuLOf_R" };
+window.EMAILJS = { service: "service_362muct", template: "template_4x31r6m", key: "vT0yYWDXZ4SuLOf_R" };
