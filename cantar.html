@@ -442,7 +442,11 @@ function finalize(e){
   compose(e).catch(function(){return{blob:e.raw,mime:e.raw.type}}).then(function(o){
     var v={id:e.qid,cid:e.cid,blob:o.blob,mime:o.mime||o.blob.type||'video/webm',title:e.title,singer:e.singer,score:e.score,sent:false};
     e.raw=null;videos[v.id]=v;vlist.push(v.id);while(vlist.length>8)delete videos[vlist.shift()];
-    status('Vídeo de '+e.singer+' pronto.','ok');notifyVideo(v)
+    var cl=window.CLOUDINARY;
+    if(cl&&cl.cloud&&cl.preset){
+      status('Enviando o vídeo de '+e.singer+' para gerar o link...');
+      uploadVideo(v).then(function(url){v.cloud=url;v.link=viewUrl(v);status('Link do vídeo de '+e.singer+' pronto.','ok');notifyVideo(v)}).catch(function(err){status('Falha ao gerar o link ('+err.message+'). Tentando enviar direto para o celular.','warn');notifyVideo(v)})
+    }else{status('Vídeo de '+e.singer+' pronto.','ok');notifyVideo(v)}
   })
 }
 function wrap(g,t,max,lines){
@@ -501,8 +505,16 @@ function compose(e){
     }
   })
 }
-function notifyVideo(v){for(var k in conns)if(conns[k].cid===v.cid)send(conns[k],{t:'vready',id:v.id,size:v.blob.size,mime:v.mime,title:v.title,score:v.score})}
-function notifyPending(c){vlist.forEach(function(id){var v=videos[id];if(v&&!v.sent&&v.cid===c.cid)send(c,{t:'vready',id:v.id,size:v.blob.size,mime:v.mime,title:v.title,score:v.score})})}
+function uploadVideo(v){
+  var c=window.CLOUDINARY,fd=new FormData();
+  fd.append('file',v.blob,'karaoke.'+(/mp4/.test(v.mime)?'mp4':'webm'));
+  fd.append('upload_preset',c.preset);
+  return fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(c.cloud)+'/video/upload',{method:'POST',body:fd}).then(function(r){return r.json().then(function(j){if(!r.ok||!j.secure_url)throw new Error((j.error&&j.error.message)||'HTTP '+r.status);return j.secure_url})})
+}
+function viewUrl(v){var u=new URL('video.html',location.href);u.search='?v='+encodeURIComponent(v.cloud)+'&t='+encodeURIComponent(v.title.slice(0,100))+'&s='+v.score+'&n='+encodeURIComponent(v.singer);u.hash='';return u.href}
+function vmsg(v){return v.link?{t:'vlink',id:v.id,link:v.link,title:v.title,score:v.score}:{t:'vready',id:v.id,size:v.blob.size,mime:v.mime,title:v.title,score:v.score}}
+function notifyVideo(v){for(var k in conns)if(conns[k].cid===v.cid){send(conns[k],vmsg(v));if(v.link)v.sent=true}}
+function notifyPending(c){vlist.forEach(function(id){var v=videos[id];if(v&&(!v.sent||v.link)&&v.cid===c.cid)send(c,vmsg(v))})}
 function sendVideo(c,v){
   var fr=new FileReader();
   fr.onload=function(){

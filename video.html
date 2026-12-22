@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karaokê — Meu vídeo</title>
+<style>
+:root{color-scheme:dark;--line:#292f4c;--text:#f5f7ff;--muted:#aeb6d5;--pink:#ff3e81;--purple:#8b5cf6;--cyan:#37d5ff;--green:#25d07a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);background:radial-gradient(circle at 15% 0,#29205b,transparent 34%),#090b16}
+.w{max-width:480px;margin:auto;padding:20px 16px 40px;text-align:center}
+.eyebrow{margin:0;color:var(--cyan);letter-spacing:2px;font-size:12px;font-weight:800}
+h1{margin:6px 0 4px;font-size:22px}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 12px}
+video{width:100%;max-height:70vh;border-radius:14px;background:#000}
+.row{display:flex;gap:8px;margin-top:12px}
+button{flex:1;border:0;border-radius:11px;padding:14px;color:#fff;font-weight:800;font-size:15px;background:#252b49;border:1px solid #3c456d}
+button.go{background:linear-gradient(110deg,var(--green),#12a5c8);border:0}
+button:disabled{opacity:.5}
+a{color:var(--cyan)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="w">
+  <p class="eyebrow">KARAOKÊ</p>
+  <h1 id="t">Meu vídeo</h1>
+  <p id="s" class="sub"></p>
+  <video id="v" controls playsinline></video>
+  <div class="row"><button id="sh" class="go hidden" type="button">Compartilhar vídeo</button><button id="dl" type="button">Salvar no celular</button></div>
+  <p id="msg" class="sub"></p>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var q=new URLSearchParams(location.search),src=q.get('v')||'',title=(q.get('t')||'').slice(0,120),score=(q.get('s')||'').replace(/[^0-9]/g,''),who=(q.get('n')||'').slice(0,20);
+if(!/^https:\/\/res\.cloudinary\.com\//.test(src)){
+  $('t').textContent='Link inválido';$('v').classList.add('hidden');$('dl').classList.add('hidden');
+}else{
+  var mp4=src.replace(/\.\w+$/,'.mp4'),v=$('v');
+  if(title)$('t').textContent=title;
+  $('s').textContent=(who?who+' — ':'')+(score?score+' pontos':'');
+  [mp4,src].forEach(function(u){var s=document.createElement('source');s.src=u;v.appendChild(s)});
+  v.load();
+  function blob(){
+    return fetch(mp4).then(function(r){if(!r.ok)throw 0;return r.blob()}).catch(function(){return fetch(src).then(function(r){return r.blob()})})
+  }
+  function file(b){var ext=/mp4/.test(b.type)?'mp4':'webm';return new File([b],'karaoke.'+ext,{type:b.type||'video/'+ext})}
+  if(navigator.share)$('sh').classList.remove('hidden');
+  $('sh').onclick=function(){
+    $('msg').textContent='Preparando...';
+    blob().then(function(b){
+      var f=file(b);$('msg').textContent='';
+      if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:'Meu karaokê'});
+      return navigator.share({title:'Meu karaokê',url:location.href})
+    }).catch(function(e){if(e&&e.name==='AbortError')return;$('msg').textContent='Não consegui abrir o compartilhamento. Use Salvar no celular.'})
+  };
+  $('dl').onclick=function(){
+    $('msg').textContent='Preparando...';
+    blob().then(function(b){
+      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=file(b).name;document.body.appendChild(a);a.click();a.remove();
+      $('msg').textContent='Se não baixou, segure o dedo sobre o vídeo e escolha salvar.'
+    }).catch(function(){$('msg').innerHTML='Não consegui baixar por aqui. <a href="'+src+'" target="_blank" rel="noopener">Abra o arquivo direto</a> e segure para salvar.'})
+  }
+}
+</script>
+</body>
+</html>

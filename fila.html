@@ -116,7 +116,7 @@ function connect(){
 }
 function onData(m){
   if(!m||typeof m!=='object')return;
-  if(/^v(ready|start|chunk|end)$/.test(String(m.t))){onVideo(m);return}
+  if(/^v(ready|start|chunk|end|link)$/.test(String(m.t))){onVideo(m);return}
   if(m.t==='state'){var was=mine();st=m;endAt=Date.now()+(m.prepMs||0);renderNow();renderQueue();setRx();if(!was&&mine()&&navigator.vibrate){try{navigator.vibrate([200,100,200])}catch(e){}}}
   else if(m.t==='results'){if(m.rid===rid)showResults(m)}
   else if(m.t==='added')toast(m.ahead===0?'Adicionada! Você canta a seguir.':'Adicionada! Tem '+m.ahead+(m.ahead===1?' música':' músicas')+' na sua frente.','ok');
@@ -185,6 +185,23 @@ function tab(n){$('s1').classList.toggle('hidden',n!==1);$('s2').classList.toggl
 var vrx=null,vdone={};
 function vcard(){var c=$('vcard');c.innerHTML='';c.className='card vc';return c}
 function onVideo(m){
+  if(m.t==='vlink'){
+    if(vdone[m.id])return;
+    var ok2=false;try{ok2=new URL(m.link).origin===location.origin}catch(e){}
+    if(!ok2)return;
+    vdone[m.id]=1;
+    var c0=vcard();
+    c0.appendChild(el('div','lbl','SEU VÍDEO ESTÁ PRONTO'));
+    c0.appendChild(el('div','sub',m.title+' — '+m.score+' pontos'));
+    var r0=el('div','row');r0.style.marginTop='10px';
+    var a0=el('a','btn','Abrir meu vídeo');a0.href=m.link;a0.target='_blank';a0.rel='noopener';a0.style.cssText='flex:1;text-align:center;background:linear-gradient(110deg,#25d07a,#12a5c8);border:0';r0.appendChild(a0);
+    if(navigator.share){var s0=el('button','ghost','Compartilhar link');s0.onclick=function(){navigator.share({title:'Meu karaokê',url:m.link}).catch(function(){})};r0.appendChild(s0)}
+    c0.appendChild(r0);
+    c0.appendChild(el('div','hint','Na página do vídeo você pode salvar no celular ou compartilhar no Instagram e no WhatsApp.'));
+    toast('Seu vídeo ficou pronto!','ok');
+    if(navigator.vibrate){try{navigator.vibrate([100,60,100])}catch(e){}}
+    return
+  }
   if(m.t==='vready'){
     if(vdone[m.id]||(vrx&&vrx.id===m.id))return;
     vrx={id:m.id,got:0,n:0,parts:[],title:m.title,score:m.score};
