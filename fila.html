@@ -26,6 +26,9 @@ button.ghost{background:#252b49;border:1px solid #3c456d}button.go{background:li
 .now.mine{border-color:var(--green)}
 .cd{font-size:44px;font-weight:900;margin:8px 0;background:linear-gradient(120deg,var(--pink),var(--cyan));color:transparent;background-clip:text;-webkit-background-clip:text}
 .now button{width:100%;padding:14px;font-size:17px}
+.vc video{width:100%;max-height:62vh;border-radius:12px;background:#000;margin-top:8px}
+a.btn{display:inline-block;padding:11px 14px;border-radius:11px;background:#252b49;border:1px solid #3c456d;color:#fff;font-weight:800;font-size:14px;text-decoration:none}
+.rx{display:flex;gap:8px}.rx button{flex:1;font-size:30px;padding:10px 0;background:#252b49;border:1px solid #3c456d}.rx button:active{transform:scale(.92)}
 .tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;background:#252b49;border:1px solid #3c456d}.tabs button.on{background:linear-gradient(110deg,var(--pink),var(--purple));border-color:transparent}
 .list{list-style:none;margin:10px 0 0;padding:0}
 .list li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -54,6 +57,11 @@ button.ghost{background:#252b49;border:1px solid #3c456d}button.go{background:li
     <p class="hint">Seu nome aparece na fila para todos saberem quem canta a seguir.</p>
   </section>
   <section id="now" class="card now"></section>
+  <section id="rx" class="card">
+    <div class="rx"><button type="button" data-e="poop" aria-label="Cocô">💩</button><button type="button" data-e="angry" aria-label="Raiva">😡</button><button type="button" data-e="love" aria-label="Apaixonado">😍</button><button type="button" data-e="heart" aria-label="Coração">❤️</button></div>
+    <p id="rxh" class="hint" style="text-align:center"></p>
+  </section>
+  <section id="vcard" class="card hidden"></section>
   <div class="tabs"><button id="t1" class="on" type="button">Buscar música</button><button id="t2" type="button">Fila (<span id="qn">0</span>)</button></div>
   <section id="s1">
     <div class="card">
@@ -67,6 +75,7 @@ button.ghost{background:#252b49;border:1px solid #3c456d}button.go{background:li
 <div id="toast" class="toast hidden"></div>
 </main>
 
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)},PFX='karaokeroom-';
@@ -77,16 +86,17 @@ var cid=ls('kq_cid');if(!cid){cid=Math.random().toString(36).slice(2,10)+Date.no
 var peer=null,conn=null,ok=false,fails=0,rid=0,lastBtn=null,endAt=0,st={phase:'idle',now:null,queue:[],prepMs:0,last:null};
 
 function toast(m,t){var x=$('toast');x.textContent=m;x.className='toast '+(t||'');clearTimeout(toast.t);toast.t=setTimeout(function(){x.className='toast hidden'},3800)}
-function setConn(c,m){$('conn').className='dot '+c;$('conn').textContent=m;$('retry').classList.toggle('hidden',c!=='off')}
+function setConn(c,m){$('conn').className='dot '+c;$('conn').textContent=m;$('retry').classList.toggle('hidden',c!=='off');setRx()}
 function myName(){return($('name').value||'').replace(/\s+/g,' ').trim().slice(0,20)}
 function mine(){return st.phase==='prep'&&st.now&&st.now.cid===cid}
 function left(){return Math.max(0,Math.ceil((endAt-Date.now())/1000))}
 
 /* conexão com a sala */
+function iceOpts(){var s=window.ICE_SERVERS;return s&&s.length?{config:{iceServers:s}}:{}}
 function start(){
   $('rc').textContent=code;$('join').classList.add('hidden');$('app').classList.remove('hidden');
   if(typeof Peer==='undefined')return setConn('off','Biblioteca de conexão não carregou. Confira a internet.');
-  peer=new Peer();
+  peer=new Peer(undefined,iceOpts());
   peer.on('open',connect);
   peer.on('disconnected',function(){try{peer.reconnect()}catch(e){}});
   peer.on('error',function(e){
@@ -99,14 +109,15 @@ function connect(){
   setConn('','Entrando na sala...');
   var c=peer.connect(PFX+code,{reliable:true,serialization:'json'});conn=c;
   var tm=setTimeout(function(){if(!c.open)setConn('off','Não consegui entrar na sala. Tente de novo.')},12000);
-  c.on('open',function(){clearTimeout(tm);ok=true;fails=0;setConn('on','Conectado');c.send({t:'hello',cid:cid})});
+  c.on('open',function(){clearTimeout(tm);ok=true;fails=0;vrx=null;setConn('on','Conectado');c.send({t:'hello',cid:cid})});
   c.on('data',onData);
   c.on('close',function(){clearTimeout(tm);ok=false;fails++;
     if(fails<=5){setConn('','Conexão perdida. Reconectando...');setTimeout(function(){if(!ok&&peer&&!peer.destroyed)connect()},2500)}else setConn('off','Conexão perdida.')})
 }
 function onData(m){
   if(!m||typeof m!=='object')return;
-  if(m.t==='state'){var was=mine();st=m;endAt=Date.now()+(m.prepMs||0);renderNow();renderQueue();if(!was&&mine()&&navigator.vibrate){try{navigator.vibrate([200,100,200])}catch(e){}}}
+  if(/^v(ready|start|chunk|end)$/.test(String(m.t))){onVideo(m);return}
+  if(m.t==='state'){var was=mine();st=m;endAt=Date.now()+(m.prepMs||0);renderNow();renderQueue();setRx();if(!was&&mine()&&navigator.vibrate){try{navigator.vibrate([200,100,200])}catch(e){}}}
   else if(m.t==='results'){if(m.rid===rid)showResults(m)}
   else if(m.t==='added')toast(m.ahead===0?'Adicionada! Você canta a seguir.':'Adicionada! Tem '+m.ahead+(m.ahead===1?' música':' músicas')+' na sua frente.','ok');
   else if(m.t==='err'){toast(m.msg,'error');if(lastBtn){lastBtn.disabled=false;lastBtn.textContent='Adicionar'}}
@@ -169,6 +180,59 @@ function showResults(m){
   })
 }
 function tab(n){$('s1').classList.toggle('hidden',n!==1);$('s2').classList.toggle('hidden',n!==2);$('t1').className=n===1?'on':'';$('t2').className=n===2?'on':''}
+
+/* vídeo para stories */
+var vrx=null,vdone={};
+function vcard(){var c=$('vcard');c.innerHTML='';c.className='card vc';return c}
+function onVideo(m){
+  if(m.t==='vready'){
+    if(vdone[m.id]||(vrx&&vrx.id===m.id))return;
+    vrx={id:m.id,got:0,n:0,parts:[],title:m.title,score:m.score};
+    var c=vcard();c.appendChild(el('div','lbl','SEU VÍDEO'));var p=el('div','sub','Recebendo o vídeo da sua apresentação... 0%');p.id='vp';c.appendChild(p);
+    c.appendChild(el('div','hint','Mantenha esta página aberta até terminar.'));
+    if(ok)conn.send({t:'vget',id:m.id});return
+  }
+  if(!vrx||m.id!==vrx.id)return;
+  if(m.t==='vstart'){vrx.n=m.n;vrx.mime=m.mime;vrx.parts=new Array(m.n)}
+  else if(m.t==='vchunk'){
+    if(vrx.parts[m.i]==null){vrx.parts[m.i]=m.d;vrx.got++}
+    var q=$('vp');if(q&&vrx.n)q.textContent='Recebendo o vídeo da sua apresentação... '+Math.round(vrx.got/vrx.n*100)+'%'
+  }else if(m.t==='vend'){
+    if(vrx.got<vrx.n){vrx=null;return toast('O vídeo não chegou completo. Reconecte para tentar de novo.','error')}
+    showVideo(vrx);vdone[vrx.id]=1;vrx=null
+  }
+}
+function showVideo(v){
+  var parts=v.parts.map(function(p){var s=atob(p),a=new Uint8Array(s.length);for(var k=0;k<s.length;k++)a[k]=s.charCodeAt(k);return a});
+  var type=(v.mime||'video/webm').split(';')[0],ext=/mp4/.test(type)?'mp4':'webm',blob=new Blob(parts,{type:type}),url=URL.createObjectURL(blob),file=null;
+  try{file=new File([blob],'karaoke-'+(myName()||'video').replace(/[^\w-]+/g,'_')+'.'+ext,{type:type})}catch(e){}
+  var c=vcard();
+  c.appendChild(el('div','lbl','SEU VÍDEO ESTÁ PRONTO'));
+  c.appendChild(el('div','sub',v.title+' — '+v.score+' pontos'));
+  var vid=el('video');vid.src=url;vid.controls=true;vid.playsInline=true;c.appendChild(vid);
+  var row=el('div','row');row.style.marginTop='10px';
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){var sh=el('button','go','Compartilhar');sh.onclick=function(){navigator.share({files:[file],title:'Meu karaokê'}).catch(function(){})};row.appendChild(sh)}
+  var a=el('a','btn','Salvar no celular');a.href=url;a.download=file?file.name:'karaoke.'+ext;row.appendChild(a);
+  c.appendChild(row);
+  if(ext==='webm')c.appendChild(el('div','hint','Este vídeo está em formato webm. Se o Instagram ou o WhatsApp não aceitarem, peça para o anfitrião usar o Chrome ou o Edge atualizado.'));
+  toast('Seu vídeo ficou pronto!','ok');
+  if(navigator.vibrate){try{navigator.vibrate([100,60,100])}catch(e){}}
+}
+
+/* reações */
+var rxT=0;
+function setRx(){
+  var on=ok&&st.phase==='playing';
+  [].forEach.call(document.querySelectorAll('#rx button'),function(b){b.disabled=!on});
+  $('rxh').textContent=on?'Mande uma reação para quem está cantando.':'As reações liberam quando alguém estiver cantando.'
+}
+[].forEach.call(document.querySelectorAll('#rx button'),function(b){b.onclick=function(){
+  if(!ok||st.phase!=='playing')return;
+  var t=Date.now();if(t-rxT<500)return;rxT=t;
+  conn.send({t:'react',e:b.getAttribute('data-e'),name:myName()});
+  if(navigator.vibrate){try{navigator.vibrate(20)}catch(x){}}
+}});
+setRx();
 
 /* início */
 $('name').value=ls('kq_name')||'';
