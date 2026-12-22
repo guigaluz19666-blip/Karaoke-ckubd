@@ -281,7 +281,7 @@ function react(c,m){
   var now=Date.now();if(c.lr&&now-c.lr<400)return;c.lr=now;
   var fx=$('fx');if(fx.children.length>25)return;
   var d=el('div','fly');d.style.left=(8+Math.random()*78)+'%';
-  d.appendChild(el('b','',em));var n=clean(m.name,20);if(n)d.appendChild(el('small','',n));
+  d.appendChild(el('b','',em));
   d.onanimationend=function(){d.remove()};fx.appendChild(d)
 }
 function onGuest(c,m){

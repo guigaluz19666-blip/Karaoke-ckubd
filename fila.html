@@ -246,7 +246,7 @@ function setRx(){
 [].forEach.call(document.querySelectorAll('#rx button'),function(b){b.onclick=function(){
   if(!ok||st.phase!=='playing')return;
   var t=Date.now();if(t-rxT<500)return;rxT=t;
-  conn.send({t:'react',e:b.getAttribute('data-e'),name:myName()});
+  conn.send({t:'react',e:b.getAttribute('data-e')});
   if(navigator.vibrate){try{navigator.vibrate(20)}catch(x){}}
 }});
 setRx();
