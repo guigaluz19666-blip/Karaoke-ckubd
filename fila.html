@@ -55,6 +55,9 @@ a.btn{display:inline-block;padding:11px 14px;border-radius:11px;background:#252b
     <label for="name">Seu nome</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="Ex.: Ana">
     <p class="hint">Seu nome aparece na fila para todos saberem quem canta a seguir.</p>
+    <label for="email" style="margin-top:14px">Seu e-mail (opcional)</label>
+    <input id="email" type="email" maxlength="80" autocomplete="email" placeholder="Para receber o link do vídeo">
+    <p class="hint">Se informar, enviamos o link do seu vídeo por e-mail depois da música. Ele não aparece para ninguém.</p>
   </section>
   <section id="now" class="card now"></section>
   <section id="rx" class="card">
@@ -174,7 +177,7 @@ function showResults(m){
       var n=myName();
       if(!n){toast('Digite seu nome primeiro.','error');$('name').focus();return}
       if(!ok)return toast('Sem conexão com a sala.','error');
-      conn.send({t:'add',singer:n,video:it});lastBtn=b;b.disabled=true;b.textContent='Adicionada'
+      conn.send({t:'add',singer:n,email:myEmail(),video:it});lastBtn=b;b.disabled=true;b.textContent='Adicionada'
     };
     li.appendChild(b);ul.appendChild(li)
   })
@@ -254,6 +257,9 @@ setRx();
 /* início */
 $('name').value=ls('kq_name')||'';
 $('name').oninput=function(){ls('kq_name',myName())};
+function myEmail(){var e=($('email').value||'').trim().slice(0,80);return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:''}
+$('email').value=ls('kq_email')||'';
+$('email').oninput=function(){ls('kq_email',($('email').value||'').trim())};
 $('t1').onclick=function(){tab(1)};$('t2').onclick=function(){tab(2)};
 $('sb').onclick=search;$('q').onkeydown=function(e){if(e.key==='Enter')search()};
 $('rb').onclick=function(){fails=0;if(peer&&!peer.destroyed&&peer.id)connect();else location.reload()};

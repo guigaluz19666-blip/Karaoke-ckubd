@@ -153,6 +153,7 @@ progress::-webkit-progress-bar{background:#080b18;border-radius:20px}progress::-
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -306,7 +307,7 @@ function onGuest(c,m){
     if(queue.length>=60)return send(c,{t:'err',msg:'A fila está cheia.'});
     if(queue.concat(cur?[cur]:[]).some(function(e){return e.cid===c.cid&&e.id===v.id}))return send(c,{t:'err',msg:'Você já adicionou essa música.'});
     var th=String(v.thumb||'');if(th.indexOf('https://i.ytimg.com/')!==0)th='';
-    var e=mk({id:v.id,title:clean(v.title,150),channel:clean(v.channel,80),thumb:th},singer,c.cid);
+    var e=mk({id:v.id,title:clean(v.title,150),channel:clean(v.channel,80),thumb:th},singer,c.cid);var em=clean(m.email,80);e.email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)?em:'';
     enqueue(e);
     send(c,{t:'added',ahead:cur&&cur.qid===e.qid?0:(cur?1:0)+queue.indexOf(e)});return
   }
@@ -417,9 +418,12 @@ $('cam').onclick=function(){
   navigator.mediaDevices.getUserMedia({video:true,audio:false}).then(function(s){s.getTracks().forEach(function(t){t.stop()});setCam(true);status('Câmera liberada. O clipe será gravado no meio de cada música.','ok')}).catch(function(e){status('Câmera: '+camErr(e),'error')})
 };
 function watch(){
-  if(!camOn||phase!=='playing'||!cur||cur.clip||pState!==1||!player||!player.getDuration)return;
+  if(phase!=='playing'||!cur||cur.clip||cur.diag||pState!==1||!player||!player.getDuration)return;
   var d=player.getDuration(),t=player.getCurrentTime();
-  if(d>=60&&t>=d/2)startClip(cur)
+  if(!(d>0)||t<d/2)return;
+  if(!camOn){cur.diag=1;status('Clipe não gravado: a câmera está desligada. Clique em Ativar câmera.','warn')}
+  else if(d<60){cur.diag=1;status('Clipe não gravado: a música tem menos de 1 minuto.','warn')}
+  else startClip(cur)
 }
 setInterval(watch,500);
 function startClip(e){
@@ -445,8 +449,8 @@ function finalize(e){
     var cl=window.CLOUDINARY;
     if(cl&&cl.cloud&&cl.preset){
       status('Enviando o vídeo de '+e.singer+' para gerar o link...');
-      uploadVideo(v).then(function(url){v.cloud=url;v.link=viewUrl(v);status('Link do vídeo de '+e.singer+' pronto.','ok');notifyVideo(v)}).catch(function(err){status('Falha ao gerar o link ('+err.message+'). Tentando enviar direto para o celular.','warn');notifyVideo(v)})
-    }else{status('Vídeo de '+e.singer+' pronto.','ok');notifyVideo(v)}
+      uploadVideo(v).then(function(url){v.cloud=url;v.link=viewUrl(v);status('Link do vídeo de '+e.singer+' pronto.','ok');notifyVideo(v);mailVideo(v,e.email)}).catch(function(err){status('Falha ao gerar o link ('+err.message+'). Tentando enviar direto para o celular.','warn');notifyVideo(v)})
+    }else{status('Vídeo de '+e.singer+' pronto, mas o link não foi gerado: falta preencher o cloud name e o preset no config.js. Tentando enviar direto ao celular.','warn');notifyVideo(v)}
   })
 }
 function wrap(g,t,max,lines){
@@ -504,6 +508,11 @@ function compose(e){
       }catch(x){end(x)}
     }
   })
+}
+function mailVideo(v,to){
+  var m=window.EMAILJS;
+  if(!to||!m||!m.service||!m.template||!m.key||typeof emailjs==='undefined')return;
+  emailjs.send(m.service,m.template,{to_email:to,singer:v.singer,title:v.title,score:v.score,link:v.link},{publicKey:m.key}).then(function(){status('E-mail com o vídeo enviado para '+to+'.','ok')},function(err){status('Falha ao enviar o e-mail: '+((err&&err.text)||err),'warn')})
 }
 function uploadVideo(v){
   var c=window.CLOUDINARY,fd=new FormData();
